@@ -6,11 +6,14 @@
 // この設定を入力したりすることはありません。利用者向けの画面にも出ません。
 // 運営者がデプロイ前に1回だけ、サービス用プロジェクトの値をここに設定します。
 // ============================================================
-window.FIREBASE_CONFIG = {
-apiKey: "",
-authDomain: "",
-projectId: "",
-appId: ""
+const firebaseConfig = {
+  apiKey: "AIzaSyAgC2v5EwM6aR3RJ7tqdrUM8lrv_j8Lj9Y",
+  authDomain: "subjectnotify.firebaseapp.com",
+  projectId: "subjectnotify",
+  storageBucket: "subjectnotify.firebasestorage.app",
+  messagingSenderId: "698777701763",
+  appId: "1:698777701763:web:e0d2d1dc3093c7fcbdbab6",
+  measurementId: "G-W89Z6JSQMF"
 };
 // 運営者のセットアップ手順:
 // 1. https://console.firebase.google.com で「サービス用」のプロジェクトを作成
