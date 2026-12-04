@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>時間割編集 - subjectnotify</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">🔔 subjectnotify</a></h1>
+  <p id="modeBadge" class="badge">読み込み中…</p>
+  <nav id="globalNav"></nav>
+</header>
+
+<section class="card">
+  <h2>時限の時刻設定（あなたの大学用）</h2>
+  <p class="hint">時限の開始・終了時刻は大学ごとに違うので、あなたの設定をここで保存できます。この設定はあなた専用で、他のユーザには影響しません。下の授業追加で時限を選ぶと、ここの開始時刻が自動で入ります。</p>
+  <div id="periodEditor"></div>
+  <p id="periodMsg" class="success"></p>
+  <button id="periodSaveBtn">時限設定を保存する</button>
+</section>
+
+<section class="card">
+  <h2>時間割を編集</h2>
+  <div class="row">
+    <select id="daySelect">
+      <option value="1">月曜日</option><option value="2">火曜日</option>
+      <option value="3">水曜日</option><option value="4">木曜日</option>
+      <option value="5">金曜日</option><option value="6">土曜日</option>
+      <option value="0">日曜日</option>
+    </select>
+    <select id="periodSelect"><option value="">時限を選択</option></select>
+    <input type="time" id="timeInput" value="09:00">
+    <input id="subjectInput" placeholder="教科 (例: 数学)">
+  </div>
+  <div class="row">
+    <input id="roomInput" placeholder="場所 (例: 2F 201教室)">
+    <input id="itemsInput" placeholder="持ち物 (例: 教科書, ノート, 関数電卓)">
+  </div>
+  <div class="row">
+    <input id="memoInput" placeholder="メモ (例: 小テストあり)">
+    <button id="addBtn">追加する</button>
+  </div>
+  <div id="editList"></div>
+</section>
+
+<section class="card">
+  <h2>週間時間割</h2>
+  <div id="weekList"></div>
+</section>
+
+<footer><p><a href="terms.html">利用規約</a> ・ <a href="privacy.html">プライバシーポリシー</a></p></footer>
+<script src="firebase-config.js"></script>
+<script src="common.js"></script>
+<script>
+let username='', timetable=[], profile=null;
+const DAY_NAMES=['日曜日','月曜日','火曜日','水曜日','木曜日','金曜日','土曜日'];
+async function save(){ await ncSaveTimetable(username, timetable, profile ? profile.notifyBefore : 10); }
+function periodLabel(c){
+  const p = c.period ? ncPeriodFor(profile, c.period) : ncPeriodByStart(profile, c.time);
+  return p ? `${p.period}限 ${p.start}〜${p.end}` : c.time;
+}
+function renderPeriodSelect(){
+  const sel = document.getElementById('periodSelect');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">時限を選択</option>' + ncGetPeriods(profile).map(p=>
+    `<option value="${p.period}">${p.period}限 (${p.start}〜${p.end})</option>`).join('');
+  sel.value = cur;
+}
+function render(){
+  renderPeriodSelect();
+  const day = Number(document.getElementById('daySelect').value);
+  const list = timetable.filter(c=>c.day===day).sort((a,b)=>a.time.localeCompare(b.time));
+  document.getElementById('editList').innerHTML = list.length ? list.map(c=>
+    `<div class="class-item"><div><b>${periodLabel(c)} ${ncEscapeHtml(c.subject)}</b><br><small>${ncEscapeHtml(c.room||'')} ${ncEscapeHtml(c.memo||'')}</small></div><button class="del" onclick="removeClass('${c.id}')">削除</button></div>`).join('')
+    : '<p class="hint">この曜日の授業はまだありません。</p>';
+  document.getElementById('weekList').innerHTML = [1,2,3,4,5,6,0].map(d=>{
+    const items = timetable.filter(c=>c.day===d).sort((a,b)=>a.time.localeCompare(b.time));
+    return `<p><b>${DAY_NAMES[d]}</b><br>${items.length ? items.map(c=>`${periodLabel(c)} ${ncEscapeHtml(c.subject)}`).join('<br>') : '<span class="hint">授業なし</span>'}</p>`;
+  }).join('');
+}
+window.removeClass = async (id)=>{ timetable = timetable.filter(c=>c.id!==id); await save(); render(); };
+(async()=>{
+  await ncInitFirebase(); ncRenderNav('timetable.html');
+  profile = await ncRequireUser(); if(!profile) return;
+  username = profile.username;
+  timetable = await ncLoadTimetable(username);
+  document.getElementById('daySelect').value = String(new Date().getDay());
+  ncRenderPeriodEditor('periodEditor', profile);
+  render();
+})();
+document.getElementById('daySelect').onchange = render;
+document.getElementById('periodSelect').onchange = (e)=>{
+  const p = ncPeriodFor(profile, e.target.value);
+  if(p) document.getElementById('timeInput').value = p.start;
+};
+document.getElementById('periodSaveBtn').onclick = async ()=>{
+  if(!profile) return;
+  await ncSavePeriods(profile, ncCollectPeriods('periodEditor'));
+  // 時限の開始時刻が変わったら、その時限で登録済みの授業の開始時刻も合わせる
+  let changed = false;
+  timetable = timetable.map(c=>{
+    if(!c.period) return c;
+    const p = ncPeriodFor(profile, c.period);
+    if(p && c.time !== p.start){ changed = true; return {...c, time:p.start}; }
+    return c;
+  });
+  if(changed) await save();
+  document.getElementById('periodMsg').textContent = '時限設定を保存しました。' + (changed ? '登録済みの授業の開始時刻も新しい時限に合わせました。' : '');
+  render();
+};
+document.getElementById('addBtn').onclick = async ()=>{
+  const subject = document.getElementById('subjectInput').value.trim();
+  if(!subject) return alert('教科を入力してください');
+  const periodVal = document.getElementById('periodSelect').value;
+  timetable.push({id:Date.now().toString(), day:Number(document.getElementById('daySelect').value),
+    period: periodVal ? Number(periodVal) : null,
+    time:document.getElementById('timeInput').value, subject,
+    room:document.getElementById('roomInput').value, items:document.getElementById('itemsInput').value,
+    memo:document.getElementById('memoInput').value});
+  await save(); render();
+};
+</script>
+</body>
+</html>

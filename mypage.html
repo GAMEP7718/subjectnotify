@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>マイページ - subjectnotify</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">🔔 subjectnotify</a></h1>
+  <p id="modeBadge" class="badge">読み込み中…</p>
+  <nav id="globalNav"></nav>
+</header>
+
+<section class="card">
+  <h2>マイページ（ユーザ情報）</h2>
+  <p id="registeredMsg" class="success"></p>
+  <table class="info">
+    <tr><th>ユーザ名</th><td id="infoUsername">-</td></tr>
+    <tr><th>表示名</th><td id="infoDisplayName">-</td></tr>
+    <tr><th>大学名</th><td id="infoUniversity">-</td></tr>
+    <tr><th>学部 / 学年</th><td id="infoFacultyGrade">-</td></tr>
+    <tr><th>登録日時</th><td id="infoCreatedAt">-</td></tr>
+    <tr><th>最終更新</th><td id="infoUpdatedAt">-</td></tr>
+    <tr><th>アカウントID</th><td id="infoUid">-</td></tr>
+    <tr><th>登録授業数</th><td id="infoClassCount">-</td></tr>
+    <tr><th>通知設定</th><td id="infoNotify">-</td></tr>
+    <tr><th>時限の時刻</th><td id="infoPeriods">-</td></tr>
+  </table>
+  <div class="row">
+    <button id="shareBtn" class="secondary">共有リンクをコピー</button>
+    <a class="btn secondary" href="dashboard.html">ホームへ</a>
+  </div>
+</section>
+
+<section class="card">
+  <h2>プロフィールを編集</h2>
+  <form id="editForm">
+    <label class="field">表示名
+      <input id="editDisplayName" required>
+    </label>
+    <label class="field">大学名
+      <input id="editUniversity">
+    </label>
+    <div class="row">
+      <label class="field" style="flex:1">学部
+        <input id="editFaculty">
+      </label>
+      <label class="field" style="flex:1">学年
+        <select id="editGrade">
+          <option value="">未設定</option><option>1年</option><option>2年</option>
+          <option>3年</option><option>4年</option><option>大学院</option><option>その他</option>
+        </select>
+      </label>
+    </div>
+    <p id="editMsg" class="success"></p>
+    <button type="submit">保存する</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>アカウント</h2>
+  <p class="hint">ログアウトすると、この端末でのログイン状態が解除されます（データは残ります）。</p>
+  <div class="row">
+    <button id="logoutBtn" class="secondary">ログアウト</button>
+  </div>
+  <hr>
+  <p class="hint">退会するとプロフィールと時間割がすべて削除され、元に戻せません。</p>
+  <button id="deleteBtn" class="danger">退会する（アカウント削除）</button>
+</section>
+
+<footer><p><a href="terms.html">利用規約</a> ・ <a href="privacy.html">プライバシーポリシー</a></p></footer>
+<script src="firebase-config.js"></script>
+<script src="common.js"></script>
+<script>
+let profile = null;
+(async()=>{
+  await ncInitFirebase(); ncRenderNav('mypage.html');
+  profile = await ncRequireUser(); if(!profile) return;
+  if(new URLSearchParams(location.search).get('registered'))
+    document.getElementById('registeredMsg').textContent = '登録が完了しました。ようこそ！次は時間割編集ページで授業を登録してください。';
+  const tt = await ncLoadTimetable(profile.username);
+  const fmt = s => s ? new Date(s).toLocaleString('ja-JP') : '-';
+  document.getElementById('infoUsername').textContent = profile.username;
+  document.getElementById('infoDisplayName').textContent = profile.displayName || '-';
+  document.getElementById('infoUniversity').textContent = profile.university || '未設定';
+  document.getElementById('infoFacultyGrade').textContent = [profile.faculty, profile.grade].filter(Boolean).join(' / ') || '未設定';
+  document.getElementById('infoCreatedAt').textContent = fmt(profile.createdAt);
+  document.getElementById('infoUpdatedAt').textContent = fmt(profile.updatedAt);
+  document.getElementById('infoUid').textContent = profile.firebaseUid || NC_UID || (NC_USE_FIREBASE ? '-' : 'デモモードのためなし');
+  document.getElementById('infoClassCount').textContent = tt.length + ' 件';
+  document.getElementById('infoNotify').textContent = (profile.notifyBefore || 10) + '分前';
+  document.getElementById('infoPeriods').innerHTML = ncGetPeriods(profile).map(p=>`${p.period}限 ${p.start}〜${p.end}`).join('<br>')
+    + '<br><a href="settings.html">時限の時刻を変更する</a>';
+  document.getElementById('editDisplayName').value = profile.displayName || '';
+  document.getElementById('editUniversity').value = profile.university || '';
+  document.getElementById('editFaculty').value = profile.faculty || '';
+  document.getElementById('editGrade').value = profile.grade || '';
+})();
+document.getElementById('editForm').onsubmit = async (e)=>{
+  e.preventDefault(); if(!profile) return;
+  profile.displayName = document.getElementById('editDisplayName').value.trim();
+  profile.university = document.getElementById('editUniversity').value.trim();
+  profile.faculty = document.getElementById('editFaculty').value.trim();
+  profile.grade = document.getElementById('editGrade').value;
+  await ncSaveProfile(profile);
+  document.getElementById('editMsg').textContent = '保存しました。ページを再読み込みすると上の情報にも反映されます。';
+};
+document.getElementById('shareBtn').onclick = async ()=>{
+  if(!profile) return;
+  const url = location.origin + location.pathname.replace('mypage.html','dashboard.html') + '?user=' + encodeURIComponent(profile.username);
+  await navigator.clipboard.writeText(url).catch(()=>{});
+  alert('共有リンクをコピーしました:\n' + url);
+};
+document.getElementById('logoutBtn').onclick = ncLogout;
+document.getElementById('deleteBtn').onclick = async ()=>{
+  if(!profile) return;
+  if(!confirm('本当に退会しますか？プロフィールと時間割がすべて削除されます。')) return;
+  if(!confirm('最終確認です。削除したデータは復元できません。退会しますか？')) return;
+  await ncDeleteAccount(profile.username);
+};
+</script>
+</body>
+</html>

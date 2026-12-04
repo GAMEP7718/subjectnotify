@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>subjectnotify - トップ</title>
+<meta name="description" content="次の授業が何か、どこで、持ち物は何かを教えてくれる大学生向け時間割サービス">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">🔔 subjectnotify</a></h1>
+  <p id="modeBadge" class="badge">読み込み中…</p>
+  <nav id="globalNav"></nav>
+</header>
+
+<div class="hero">
+  <h2>科目を、<span class="accent">通知</span>で逃さない。</h2>
+  <p><b>subjectnotify</b> は、今の時刻から次の科目を自動で判定して、<br>教室・持ち物・あと何分かをひと目で表示し、授業前に通知します。</p>
+  <p id="ctaArea">
+    <a class="btn" href="register.html">無料で新規登録</a>
+    <a class="btn secondary" href="login.html">ログイン</a>
+  </p>
+</div>
+
+<div class="features">
+  <div class="feature"><h3>⏰ 次の授業を自動表示</h3><p>現在時刻から「いまの授業」と「次の授業」を判定し、カウントダウン付きで表示します。</p></div>
+  <div class="feature"><h3>🗓️ 時間割を編集</h3><p>曜日ごとに授業・教室・先生・持ち物を登録。時限の時刻も設定できます。</p></div>
+  <div class="feature"><h3>🔔 ブラウザ通知</h3><p>授業の5〜30分前に通知。マイページからいつでも変更できます。</p></div>
+  <div class="feature"><h3>🔗 ユーザ名で共有</h3><p><code>?user=ユーザ名</code> のリンクを送るだけで、同じ時間割を友達と共有できます。</p></div>
+</div>
+
+<section class="card">
+  <h2>使い方は3ステップ</h2>
+  <ol>
+    <li><a href="register.html">新規登録</a>でユーザ名とプロフィールを登録（メールアドレス不要）</li>
+    <li>時間割編集ページで授業を登録</li>
+    <li>ホームを開くたびに、次の授業が表示されます</li>
+  </ol>
+</section>
+
+<footer>
+  <p><a href="terms.html">利用規約</a> ・ <a href="privacy.html">プライバシーポリシー</a></p>
+  <p>ホスティング: Firebase Hosting / Netlify 対応 ・ 言語: HTML / CSS / JavaScript のみ</p>
+</footer>
+<script src="firebase-config.js"></script>
+<script src="common.js"></script>
+<script>
+(async()=>{
+  await ncInitFirebase(); ncRenderNav('index.html');
+  if(ncCurrentUsername()){
+    document.getElementById('ctaArea').innerHTML =
+      '<a class="btn" href="dashboard.html">ホームを開く</a> <a class="btn secondary" href="mypage.html">マイページ</a>';
+  }
+})();
+</script>
+</body>
+</html>

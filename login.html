@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ログイン - subjectnotify</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔔</text></svg>">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<header>
+  <h1><a href="index.html">🔔 subjectnotify</a></h1>
+  <p id="modeBadge" class="badge">読み込み中…</p>
+  <nav id="globalNav"></nav>
+</header>
+
+<section class="card">
+  <h2>ログイン</h2>
+  <p class="hint">登録したユーザ名でログインします（メールアドレス・パスワードは不要です）。<br>共有リンク <code>?user=ユーザ名</code> から開いた場合も、そのユーザ名で表示されます。</p>
+  <form id="loginForm">
+    <label class="field">ユーザ名
+      <input id="username" placeholder="例: ishida" autocomplete="username" required>
+    </label>
+    <p id="msg" class="error"></p>
+    <button type="submit" style="width:100%">ログイン</button>
+  </form>
+  <p class="hint">まだ登録していない方は <a href="register.html">新規登録</a> へ</p>
+  <p class="hint">⚠️ 公開サービスとしての注意: 現在の方式はユーザ名のみで本人確認を行う簡易方式です。不正利用が問題になる場合は、パスワードやメール認証の追加を検討してください（README参照）。</p>
+</section>
+
+<footer><p><a href="terms.html">利用規約</a> ・ <a href="privacy.html">プライバシーポリシー</a></p></footer>
+<script src="firebase-config.js"></script>
+<script src="common.js"></script>
+<script>
+(async()=>{
+  await ncInitFirebase(); ncRenderNav('login.html');
+  const shared = new URLSearchParams(location.search).get('user');
+  if(shared) document.getElementById('username').value = shared;
+})();
+document.getElementById('loginForm').onsubmit = async (e)=>{
+  e.preventDefault();
+  const username = document.getElementById('username').value.trim();
+  const profile = await ncLoadProfile(username);
+  if(!profile){ document.getElementById('msg').textContent = 'このユーザ名は登録されていません。新規登録してください。'; return; }
+  ncSetSession(username);
+  location.href = 'dashboard.html';
+};
+</script>
+</body>
+</html>
